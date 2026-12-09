@@ -25,7 +25,8 @@ namespace AniRig
         Hit,
         Victory,
         Wind,
-        Bounce
+        Bounce,
+        Dance
     }
 
     [Serializable]
@@ -78,6 +79,7 @@ namespace AniRig
         public string name;
         public int canvasW;
         public int canvasH;
+        public string armStyle;
         public AniRigAnchors anchors;
         public AniRigBlushUV blushUV;
         public AniRigLayerDef[] layers;

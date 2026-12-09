@@ -64,6 +64,7 @@ export class AutoMotionController {
     this.targetLook = { x: 0, y: 0 };
     this.targetArms = { lSh: 0, lEl: 0, rSh: 0, rEl: 0, wave: false };
     this.armPose = "relaxed";
+    this.danceMode = false;
     this.expression = "normal";
     this.forcedVowel = null;
     this.trackingFrame = null;
@@ -99,6 +100,10 @@ export class AutoMotionController {
   setArmAngles(lSh, lEl, rSh, rEl) {
     this.armPose = "custom";
     this.targetArms = { lSh, lEl, rSh, rEl, wave: false };
+  }
+
+  setDanceMode(enabled) {
+    this.danceMode = !!enabled;
   }
 
   applyTrackingFrame(frame) {
@@ -217,12 +222,51 @@ export class AutoMotionController {
       }
     }
 
+    // 2.5 Zero Two Dance (rhythmic hip sway + torso counter-tilt + double-beat bounce + elastic hair whip)
+    let hipSwayX = 0;
+    let hipTiltDeg = 0;
+    let hipBounceY = 0;
+    let danceArmGrooveL = 0;
+    let danceArmGrooveR = 0;
+    const isDancing = this.danceMode || (this.activeClip && this.activeClip.name === "dance");
+    if (isDancing) {
+      const phi = this.time * 6.25; // ~120 BPM Zero Two sway beat
+      const sway = Math.sin(phi);
+      const bounce = Math.abs(Math.sin(phi));
+      const bounce2 = Math.cos(phi * 2.0);
+
+      hipSwayX = sway * 0.105;
+      hipTiltDeg = sway * 11.5;
+      hipBounceY = -bounce * 0.028;
+
+      bodyZ += -sway * 9.5;
+      bodyX += -sway * 10.5;
+      bodyY += -bounce * 0.036;
+
+      headZ += sway * 10.5;
+      headX += sway * 8.5;
+      headY += -bounce2 * 5.5;
+
+      danceArmGrooveL = sway * 3.8 + bounce * 2.2;
+      danceArmGrooveR = -sway * 3.8 + bounce * 2.2;
+
+      windBoost += -Math.cos(phi) * 1.15;
+
+      if (this.expression === "normal" && !this.forcedVowel && !(tr && (tr.hasFace || tr.micLevel > 0.05))) {
+        mouthMode = "open";
+        mouthOpen = 0.45 + 0.35 * bounce;
+        brow = 0.25 + 0.15 * bounce;
+      }
+    }
+
     // 3. Universal Game Action Clips
     if (this.activeClip) {
       this.activeClip.t += clampedDt;
       const p = Math.min(1, this.activeClip.t / this.activeClip.duration);
       const env = Math.sin(p * Math.PI);
       switch (this.activeClip.name) {
+        case "dance":
+          break;
         case "nod":
           headY -= Math.sin(p * Math.PI * 2.0) * 18.0 * env;
           break;
@@ -332,6 +376,11 @@ export class AutoMotionController {
     this.params.armLElbow = lerp(this.params.armLElbow, armLEl, 13);
     this.params.armRShoulder = lerp(this.params.armRShoulder, armRSh, 11);
     this.params.armRElbow = lerp(this.params.armRElbow, armREl, 13);
+    this.params.hipSwayX = lerp(this.params.hipSwayX || 0, hipSwayX, 14);
+    this.params.hipTiltDeg = lerp(this.params.hipTiltDeg || 0, hipTiltDeg, 14);
+    this.params.hipBounceY = lerp(this.params.hipBounceY || 0, hipBounceY, 16);
+    this.params.danceArmGrooveL = lerp(this.params.danceArmGrooveL || 0, danceArmGrooveL, 12);
+    this.params.danceArmGrooveR = lerp(this.params.danceArmGrooveR || 0, danceArmGrooveR, 12);
 
     // 4. Physics3 Coupled Multi-Pendulum Solver
     const totalWind = this.params.wind + windBoost + Math.sin(this.time * 1.9) * 0.12;
@@ -424,12 +473,32 @@ export class AutoMotionController {
     const bodyShiftX = this.params.bodyX * 0.0022;
     const bodyShiftY = this.params.bodyY + phys.hopY;
 
+    const hipX = this.params.hipSwayX || 0;
+    const hipRad = ((this.params.hipTiltDeg || 0) * Math.PI) / 180.0;
+    const cosH = Math.cos(hipRad);
+    const sinH = Math.sin(hipRad);
+    const hipY = this.params.hipBounceY || 0;
+    const isRaisedArmRig = m.armStyle === "raised_dance";
+
+    const applyHipsTransform = (x, y) => {
+      const dx = x - waist[0];
+      const dy = y - waist[1];
+      const hipW = Math.max(0.25, Math.min(1.0, (y - (waist[1] - 0.65)) / 0.65));
+      const rx = dx * cosH - dy * sinH;
+      const ry = dx * sinH + dy * cosH;
+      return [
+        waist[0] + rx + hipX * hipW,
+        waist[1] + ry + (bodyShiftY * 0.55 + hipY) * hipW,
+      ];
+    };
+
     const applyBodyTransform = (x, y) => {
       const dx = x - waist[0];
       const dy = y - waist[1];
       const w = Math.max(0, Math.min(1, (y - waist[1] + 0.65) / 1.3));
-      const rx = waist[0] + dx * cosB - dy * sinB + bodyShiftX * w;
-      const ry = waist[1] + dx * sinB + dy * cosB + bodyShiftY * w;
+      const waistFollow = (1.0 - w * 0.62) * hipX;
+      const rx = waist[0] + dx * cosB - dy * sinB + bodyShiftX * w + waistFollow;
+      const ry = waist[1] + dx * sinB + dy * cosB + bodyShiftY * w + hipY * 0.5;
       return [rx, ry];
     };
 
@@ -470,12 +539,30 @@ export class AutoMotionController {
         const y = rest[i + 1];
         let nx = x, ny = y;
 
-        if (id === "body") {
+        if (id === "hips_skirt") {
+          [nx, ny] = applyHipsTransform(x, y);
+        } else if (id === "body") {
           [nx, ny] = applyBodyTransform(x, y);
         } else if (id === "arm_left" && shL) {
-          [nx, ny] = applyArmFK(x, y, shL, elL, this.params.armLShoulder, this.params.armLElbow, 1);
+          if (isRaisedArmRig) {
+            const groove = (this.params.danceArmGrooveL || 0) + this.params.armLShoulder * 0.14;
+            const gRad = (groove * Math.PI) / 180.0;
+            const cg = Math.cos(gRad), sg = Math.sin(gRad);
+            const dx = x - shL[0], dy = y - shL[1];
+            [nx, ny] = applyBodyTransform(shL[0] + dx * cg - dy * sg, shL[1] + dx * sg + dy * cg);
+          } else {
+            [nx, ny] = applyArmFK(x, y, shL, elL, this.params.armLShoulder, this.params.armLElbow, 1);
+          }
         } else if (id === "arm_right" && shR) {
-          [nx, ny] = applyArmFK(x, y, shR, elR, this.params.armRShoulder, this.params.armRElbow, -1);
+          if (isRaisedArmRig) {
+            const groove = (this.params.danceArmGrooveR || 0) - this.params.armRShoulder * 0.14;
+            const gRad = (groove * Math.PI) / 180.0;
+            const cg = Math.cos(gRad), sg = Math.sin(gRad);
+            const dx = x - shR[0], dy = y - shR[1];
+            [nx, ny] = applyBodyTransform(shR[0] + dx * cg - dy * sg, shR[1] + dx * sg + dy * cg);
+          } else {
+            [nx, ny] = applyArmFK(x, y, shR, elR, this.params.armRShoulder, this.params.armRElbow, -1);
+          }
         } else if (id === "accessory_back") {
           [nx, ny] = applyBodyTransform(x, y);
           const u = Math.max(0, Math.min(1, (waist[1] - y + 0.5) / 1.1));

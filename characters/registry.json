@@ -1,8 +1,13 @@
 {
   "characters": [
     {
+      "id": "tifa_dance",
+      "name": "Tifa (Zero Two Dance)",
+      "manifest": "../../characters/tifa_dance/character.json"
+    },
+    {
       "id": "tifa",
-      "name": "Tifa Lockhart",
+      "name": "Tifa Lockhart (A-Pose)",
       "manifest": "../../characters/tifa/character.json"
     }
   ]

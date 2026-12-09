@@ -1,0 +1,498 @@
+{
+  "schemaVersion": "1.2.0",
+  "id": "tifa_dance",
+  "name": "Tifa (Zero Two Dance)",
+  "canvasW": 1200,
+  "canvasH": 1600,
+  "armStyle": "raised_dance",
+  "anchors": {
+    "neck": [
+      0.5,
+      0.37375
+    ],
+    "headCenter": [
+      0.4995833333333333,
+      0.29125
+    ],
+    "faceRadius": [
+      0.08625,
+      0.079375
+    ],
+    "eyeL": [
+      0.4581396713615024,
+      0.297366357234315
+    ],
+    "eyeR": [
+      0.5410985318444995,
+      0.29771285669975184
+    ],
+    "browL": [
+      0.4630293367346939,
+      0.2808386479591837
+    ],
+    "browR": [
+      0.5350275657336726,
+      0.2809080788804071
+    ],
+    "eyeLLashDrop": 0.032,
+    "eyeRLashDrop": 0.032,
+    "mouth": [
+      0.4989197847257817,
+      0.3390062788313686
+    ],
+    "waist": [
+      0.5,
+      0.70125
+    ],
+    "shoulderL": [
+      0.6187421383647799,
+      0.4723753369272237
+    ],
+    "elbowL": [
+      0.7716666666666666,
+      0.29960000000000003
+    ],
+    "shoulderR": [
+      0.37357723577235774,
+      0.47299796747967476
+    ],
+    "elbowR": [
+      0.22833333333333333,
+      0.2991375
+    ]
+  },
+  "blushUV": {
+    "left": [
+      0.28,
+      0.65
+    ],
+    "right": [
+      0.72,
+      0.65
+    ],
+    "radius": [
+      0.15,
+      0.08
+    ]
+  },
+  "layers": [
+    {
+      "id": "back_hair",
+      "role": "back_hair",
+      "label": "Back Hair",
+      "file": "parts/back_hair.png",
+      "cols": 28,
+      "rows": 32,
+      "explodeZ": -2.3,
+      "wireColor": [
+        0.85,
+        0.35,
+        0.42,
+        0.45
+      ],
+      "bbox": [
+        0.2125,
+        0.20125,
+        0.6466666666666666,
+        0.815
+      ],
+      "hideInList": false
+    },
+    {
+      "id": "arm_left",
+      "role": "arm_left",
+      "label": "Left Arm (Raised)",
+      "file": "parts/arm_left.png",
+      "cols": 18,
+      "rows": 28,
+      "explodeZ": -1.7,
+      "wireColor": [
+        0.45,
+        0.92,
+        0.65,
+        0.48
+      ],
+      "bbox": [
+        0.49833333333333335,
+        0.16375,
+        0.7758333333333334,
+        0.486875
+      ],
+      "hideInList": false
+    },
+    {
+      "id": "arm_right",
+      "role": "arm_right",
+      "label": "Right Arm (Raised)",
+      "file": "parts/arm_right.png",
+      "cols": 18,
+      "rows": 28,
+      "explodeZ": -1.6,
+      "wireColor": [
+        0.45,
+        0.92,
+        0.65,
+        0.48
+      ],
+      "bbox": [
+        0.225,
+        0.1625,
+        0.49583333333333335,
+        0.4875
+      ],
+      "hideInList": false
+    },
+    {
+      "id": "hips_skirt",
+      "role": "hips_skirt",
+      "label": "Hips & Skirt",
+      "file": "parts/hips_skirt.png",
+      "cols": 26,
+      "rows": 26,
+      "explodeZ": -1.25,
+      "wireColor": [
+        0.95,
+        0.55,
+        0.78,
+        0.48
+      ],
+      "bbox": [
+        0.2891666666666667,
+        0.64875,
+        0.7108333333333333,
+        0.966875
+      ],
+      "hideInList": false
+    },
+    {
+      "id": "body",
+      "role": "body",
+      "label": "Upper Torso",
+      "file": "parts/body.png",
+      "cols": 26,
+      "rows": 28,
+      "explodeZ": -0.95,
+      "wireColor": [
+        0.35,
+        0.85,
+        0.75,
+        0.48
+      ],
+      "bbox": [
+        0.33666666666666667,
+        0.345,
+        0.6625,
+        0.7225
+      ],
+      "hideInList": false
+    },
+    {
+      "id": "face_base",
+      "role": "face_base",
+      "label": "Face Skin Base",
+      "file": "parts/face_base.png",
+      "cols": 24,
+      "rows": 24,
+      "explodeZ": 0.0,
+      "wireColor": [
+        0.98,
+        0.72,
+        0.32,
+        0.5
+      ],
+      "bbox": [
+        0.41,
+        0.209375,
+        0.59,
+        0.374375
+      ],
+      "hideInList": false
+    },
+    {
+      "id": "eye_left_sclera",
+      "role": "eye_left_sclera",
+      "label": "Left Eye",
+      "file": "parts/eye_left_sclera.png",
+      "cols": 12,
+      "rows": 10,
+      "explodeZ": 0.35,
+      "wireColor": [
+        0.45,
+        0.85,
+        1.0,
+        0.55
+      ],
+      "bbox": [
+        0.42583333333333334,
+        0.27375,
+        0.49083333333333334,
+        0.3225
+      ],
+      "hideInList": false
+    },
+    {
+      "id": "eye_left_iris",
+      "role": "eye_left_iris",
+      "label": "Left Iris",
+      "file": "parts/eye_left_iris.png",
+      "cols": 12,
+      "rows": 12,
+      "explodeZ": 0.45,
+      "wireColor": [
+        0.95,
+        0.35,
+        0.45,
+        0.55
+      ],
+      "bbox": [
+        0.42583333333333334,
+        0.274375,
+        0.4866666666666667,
+        0.3225
+      ],
+      "hideInList": true
+    },
+    {
+      "id": "eye_left_closed",
+      "role": "eye_left_closed",
+      "label": "Left Eye Closed",
+      "file": "parts/eye_left_closed.png",
+      "cols": 12,
+      "rows": 10,
+      "explodeZ": 0.55,
+      "wireColor": [
+        0.8,
+        0.8,
+        1.0,
+        0.5
+      ],
+      "bbox": [
+        0.42583333333333334,
+        0.27375,
+        0.49083333333333334,
+        0.3225
+      ],
+      "hideInList": true
+    },
+    {
+      "id": "eye_right_sclera",
+      "role": "eye_right_sclera",
+      "label": "Right Eye",
+      "file": "parts/eye_right_sclera.png",
+      "cols": 12,
+      "rows": 10,
+      "explodeZ": 0.35,
+      "wireColor": [
+        0.45,
+        0.85,
+        1.0,
+        0.55
+      ],
+      "bbox": [
+        0.5091666666666667,
+        0.27375,
+        0.5725,
+        0.321875
+      ],
+      "hideInList": false
+    },
+    {
+      "id": "eye_right_iris",
+      "role": "eye_right_iris",
+      "label": "Right Iris",
+      "file": "parts/eye_right_iris.png",
+      "cols": 12,
+      "rows": 12,
+      "explodeZ": 0.45,
+      "wireColor": [
+        0.95,
+        0.35,
+        0.45,
+        0.55
+      ],
+      "bbox": [
+        0.5125,
+        0.274375,
+        0.5725,
+        0.321875
+      ],
+      "hideInList": true
+    },
+    {
+      "id": "eye_right_closed",
+      "role": "eye_right_closed",
+      "label": "Right Eye Closed",
+      "file": "parts/eye_right_closed.png",
+      "cols": 12,
+      "rows": 10,
+      "explodeZ": 0.55,
+      "wireColor": [
+        0.8,
+        0.8,
+        1.0,
+        0.5
+      ],
+      "bbox": [
+        0.5091666666666667,
+        0.27375,
+        0.5725,
+        0.3225
+      ],
+      "hideInList": true
+    },
+    {
+      "id": "brow_left",
+      "role": "brow_left",
+      "label": "Left Brow",
+      "file": "parts/brow_left.png",
+      "cols": 10,
+      "rows": 6,
+      "explodeZ": 0.75,
+      "wireColor": [
+        0.9,
+        0.7,
+        0.4,
+        0.5
+      ],
+      "bbox": [
+        0.43333333333333335,
+        0.27375,
+        0.48833333333333334,
+        0.291875
+      ],
+      "hideInList": true
+    },
+    {
+      "id": "brow_right",
+      "role": "brow_right",
+      "label": "Right Brow",
+      "file": "parts/brow_right.png",
+      "cols": 10,
+      "rows": 6,
+      "explodeZ": 0.75,
+      "wireColor": [
+        0.9,
+        0.7,
+        0.4,
+        0.5
+      ],
+      "bbox": [
+        0.5108333333333334,
+        0.27375,
+        0.565,
+        0.291875
+      ],
+      "hideInList": true
+    },
+    {
+      "id": "mouth_closed",
+      "role": "mouth_closed",
+      "label": "Mouth",
+      "file": "parts/mouth_closed.png",
+      "cols": 12,
+      "rows": 8,
+      "explodeZ": 0.65,
+      "wireColor": [
+        1.0,
+        0.45,
+        0.55,
+        0.55
+      ],
+      "bbox": [
+        0.4725,
+        0.31375,
+        0.5266666666666666,
+        0.3575
+      ],
+      "hideInList": false
+    },
+    {
+      "id": "mouth_open",
+      "role": "mouth_open",
+      "label": "Mouth Open",
+      "file": "parts/mouth_open.png",
+      "cols": 12,
+      "rows": 10,
+      "explodeZ": 0.65,
+      "wireColor": [
+        1.0,
+        0.45,
+        0.55,
+        0.55
+      ],
+      "bbox": [
+        0.4725,
+        0.31375,
+        0.5266666666666666,
+        0.3575
+      ],
+      "hideInList": true
+    },
+    {
+      "id": "mouth_pout",
+      "role": "mouth_pout",
+      "label": "Mouth Pout",
+      "file": "parts/mouth_pout.png",
+      "cols": 10,
+      "rows": 8,
+      "explodeZ": 0.65,
+      "wireColor": [
+        1.0,
+        0.45,
+        0.55,
+        0.55
+      ],
+      "bbox": [
+        0.4725,
+        0.31375,
+        0.5266666666666666,
+        0.3575
+      ],
+      "hideInList": true
+    },
+    {
+      "id": "mouth_surprised",
+      "role": "mouth_surprised",
+      "label": "Mouth Surprised",
+      "file": "parts/mouth_surprised.png",
+      "cols": 10,
+      "rows": 10,
+      "explodeZ": 0.65,
+      "wireColor": [
+        1.0,
+        0.45,
+        0.55,
+        0.55
+      ],
+      "bbox": [
+        0.4725,
+        0.31375,
+        0.5266666666666666,
+        0.3575
+      ],
+      "hideInList": true
+    },
+    {
+      "id": "front_hair",
+      "role": "front_hair",
+      "label": "Front Hair & Bangs",
+      "file": "parts/front_hair.png",
+      "cols": 24,
+      "rows": 24,
+      "explodeZ": 1.25,
+      "wireColor": [
+        0.68,
+        0.55,
+        1.0,
+        0.52
+      ],
+      "bbox": [
+        0.3725,
+        0.19375,
+        0.6241666666666666,
+        0.436875
+      ],
+      "hideInList": false
+    }
+  ]
+}

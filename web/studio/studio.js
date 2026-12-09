@@ -20,6 +20,7 @@ const EXPR_LIST = [
 ];
 
 const MOTION_LIST = [
+  ["dance", "Zero Two Dance", false],
   ["attack", "Attack", true],
   ["hit", "Hit Recoil", true],
   ["victory", "Victory", false],
@@ -203,6 +204,16 @@ document.getElementById("btnCalibrate").onclick = () => {
   tracker.calibrate();
 };
 
+const btnZeroTwoDance = document.getElementById("btnZeroTwoDance");
+btnZeroTwoDance.onclick = () => {
+  controller.setDanceMode(!controller.danceMode);
+  btnZeroTwoDance.classList.toggle("active", controller.danceMode);
+  showCode(
+    `rig.setDanceMode(${controller.danceMode});`,
+    `character.SetDanceMode(${controller.danceMode ? "true" : "false"});`
+  );
+};
+
 // Standard toolbar toggles
 const btnAutoLife = document.getElementById("btnAutoLife");
 btnAutoLife.onclick = () => {
@@ -378,6 +389,9 @@ async function loadSelectedCharacter(manifestUrl) {
   const layerList = document.getElementById("layerList");
   const visibleLayers = manifest.layers.filter((l) => !l.hideInList);
   document.getElementById("layerCount").textContent = String(manifest.layers.length);
+  const autoDance = manifest.armStyle === "raised_dance";
+  controller.setDanceMode(autoDance);
+  btnZeroTwoDance.classList.toggle("active", autoDance);
   layerList.innerHTML = "";
   visibleLayers.slice().reverse().forEach((layer) => {
     const row = document.createElement("div");

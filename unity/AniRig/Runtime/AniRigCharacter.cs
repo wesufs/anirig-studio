@@ -52,6 +52,9 @@ namespace AniRig
         private float _armLSh, _armLEl, _armRSh, _armREl;
         private float _targetArmLSh, _targetArmLEl, _targetArmRSh, _targetArmREl;
         private bool _armWave;
+        private bool _danceMode;
+        private float _hipSwayX, _hipTiltDeg, _hipBounceY;
+        private float _danceArmL, _danceArmR;
 
         private class PartRuntime
         {
@@ -97,6 +100,8 @@ namespace AniRig
             _targetArmRSh = rShoulderDeg;
             _targetArmREl = rElbowDeg;
         }
+
+        public void SetDanceMode(bool enabled) => _danceMode = enabled;
 
         public void PlayMotion(AniRigMotion motion)
         {
@@ -309,6 +314,38 @@ namespace AniRig
 
             float hopImpulse = 0f;
             float windBoost = 0f;
+            float targetHipSwayX = 0f, targetHipTilt = 0f, targetHipBounceY = 0f;
+            float targetDanceArmL = 0f, targetDanceArmR = 0f;
+            bool isDancing = _danceMode || _activeMotion == AniRigMotion.Dance;
+            if (isDancing)
+            {
+                float phi = _time * 6.25f;
+                float sway = Mathf.Sin(phi);
+                float bounce = Mathf.Abs(Mathf.Sin(phi));
+                float bounce2 = Mathf.Cos(phi * 2f);
+                float halfH = characterHeightUnits * 0.5f;
+
+                targetHipSwayX = sway * 0.105f * halfH;
+                targetHipTilt = sway * 11.5f;
+                targetHipBounceY = -bounce * 0.028f * halfH;
+
+                targetBodyZ += -sway * 9.5f;
+                targetBodyX += -sway * 10.5f;
+                targetBodyY += -bounce * 0.036f * halfH;
+                targetHeadZ += sway * 10.5f;
+                targetHeadX += sway * 8.5f;
+                targetHeadY += -bounce2 * 5.5f;
+
+                targetDanceArmL = sway * 3.8f + bounce * 2.2f;
+                targetDanceArmR = -sway * 3.8f + bounce * 2.2f;
+                windBoost += -Mathf.Cos(phi) * 1.15f;
+                if (_expression == AniRigExpression.Normal)
+                {
+                    wantMouth = "open";
+                    targetMouthOpen = 0.45f + 0.35f * bounce;
+                    targetBrow = 0.25f + 0.15f * bounce;
+                }
+            }
             if (_activeMotion != AniRigMotion.None)
             {
                 _motionTime += dt;
@@ -394,6 +431,11 @@ namespace AniRig
             _armLEl = Mathf.Lerp(_armLEl, armLEl, dt * 13f);
             _armRSh = Mathf.Lerp(_armRSh, armRSh, dt * 11f);
             _armREl = Mathf.Lerp(_armREl, armREl, dt * 13f);
+            _hipSwayX = Mathf.Lerp(_hipSwayX, targetHipSwayX, dt * 14f);
+            _hipTiltDeg = Mathf.Lerp(_hipTiltDeg, targetHipTilt, dt * 14f);
+            _hipBounceY = Mathf.Lerp(_hipBounceY, targetHipBounceY, dt * 16f);
+            _danceArmL = Mathf.Lerp(_danceArmL, targetDanceArmL, dt * 12f);
+            _danceArmR = Mathf.Lerp(_danceArmR, targetDanceArmR, dt * 12f);
 
             float totalWind = wind + windBoost + Mathf.Sin(_time * 1.9f) * 0.12f;
             float hairTarget = (-_headZ * 0.009f - _headX * 0.0035f + totalWind * 0.065f) * hairSwayStrength;
@@ -433,13 +475,28 @@ namespace AniRig
             float bodyShiftX = _bodyX * 0.0022f * halfH;
             float bodyShiftY = _bodyY + _hopY;
 
+            float hipRad = _hipTiltDeg * Mathf.Deg2Rad;
+            float cosH = Mathf.Cos(hipRad), sinH = Mathf.Sin(hipRad);
+            bool isRaisedArm = _manifest.armStyle == "raised_dance";
+
+            Vector2 ApplyHips(float x, float y)
+            {
+                float dx = x - waist.x, dy = y - waist.y;
+                float hw = Mathf.Clamp((y - (waist.y - 0.65f * halfH)) / (0.65f * halfH), 0.25f, 1f);
+                return new Vector2(
+                    waist.x + dx * cosH - dy * sinH + _hipSwayX * hw,
+                    waist.y + dx * sinH + dy * cosH + (bodyShiftY * 0.55f + _hipBounceY) * hw
+                );
+            }
+
             Vector2 ApplyBody(float x, float y)
             {
                 float dx = x - waist.x, dy = y - waist.y;
                 float w = Mathf.Clamp01((y - waist.y + 0.65f * halfH) / (1.3f * halfH));
+                float waistFollow = (1f - w * 0.62f) * _hipSwayX;
                 return new Vector2(
-                    waist.x + dx * cosB - dy * sinB + bodyShiftX * w,
-                    waist.y + dx * sinB + dy * cosB + bodyShiftY * w
+                    waist.x + dx * cosB - dy * sinB + bodyShiftX * w + waistFollow,
+                    waist.y + dx * sinB + dy * cosB + bodyShiftY * w + _hipBounceY * 0.5f
                 );
             }
 
@@ -506,9 +563,30 @@ namespace AniRig
                 {
                     float x = rest[i].x, y = rest[i].y;
                     Vector2 p;
-                    if (id == "body") p = ApplyBody(x, y);
-                    else if (id == "arm_left" && hasArmL) p = ApplyArmFK(x, y, shL, elL, _armLSh, _armLEl, 1f);
-                    else if (id == "arm_right" && hasArmR) p = ApplyArmFK(x, y, shR, elR, _armRSh, _armREl, -1f);
+                    if (id == "hips_skirt") p = ApplyHips(x, y);
+                    else if (id == "body") p = ApplyBody(x, y);
+                    else if (id == "arm_left" && hasArmL)
+                    {
+                        if (isRaisedArm)
+                        {
+                            float rad = (_danceArmL + _armLSh * 0.14f) * Mathf.Deg2Rad;
+                            float c = Mathf.Cos(rad), s = Mathf.Sin(rad);
+                            float dx = x - shL.x, dy = y - shL.y;
+                            p = ApplyBody(shL.x + dx * c - dy * s, shL.y + dx * s + dy * c);
+                        }
+                        else p = ApplyArmFK(x, y, shL, elL, _armLSh, _armLEl, 1f);
+                    }
+                    else if (id == "arm_right" && hasArmR)
+                    {
+                        if (isRaisedArm)
+                        {
+                            float rad = (_danceArmR - _armRSh * 0.14f) * Mathf.Deg2Rad;
+                            float c = Mathf.Cos(rad), s = Mathf.Sin(rad);
+                            float dx = x - shR.x, dy = y - shR.y;
+                            p = ApplyBody(shR.x + dx * c - dy * s, shR.y + dx * s + dy * c);
+                        }
+                        else p = ApplyArmFK(x, y, shR, elR, _armRSh, _armREl, -1f);
+                    }
                     else if (id == "back_hair")
                     {
                         p = ApplyHead(x, y, 0.55f);
