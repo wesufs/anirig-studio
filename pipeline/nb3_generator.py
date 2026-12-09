@@ -134,7 +134,7 @@ def build_prompt_pack(character_desc: str, include_back_accessory: bool = False)
 
 def call_gemini_image_api(prompt: str, api_key: str, model: str, ref_image_path: Path | None = None) -> bytes:
     """Call Google GenAI generateContent endpoint with IMAGE modality (Nano Banana 3 / Gemini Image)."""
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     parts = []
     if ref_image_path is not None:
         raw_bytes = ref_image_path.read_bytes()
@@ -152,7 +152,10 @@ def call_gemini_image_api(prompt: str, api_key: str, model: str, ref_image_path:
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        headers={
+            "Content-Type": "application/json",
+            "x-goog-api-key": api_key.strip(),
+        },
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=120) as resp:
@@ -171,7 +174,7 @@ def main():
     parser.add_argument("--character", required=True, help="Character folder id under characters/ (e.g. 'tifa', 'hero')")
     parser.add_argument("--desc", required=True, help="Character visual description for Nano Banana 3")
     parser.add_argument("--mode", choices=["api", "flow"], default="flow", help="api = Google GenAI API, flow = Google Flow prompt pack")
-    parser.add_argument("--model", default="gemini-3.1-flash-image-preview", help="Google GenAI model id for --mode api")
+    parser.add_argument("--model", default="gemini-nano-banana-3", help="Google GenAI model id for --mode api (default: Nano Banana 3)")
     parser.add_argument("--back-accessory", action="store_true", help="Include 03_accessory_back layer (tail/wings/cape)")
     args = parser.parse_args()
 
