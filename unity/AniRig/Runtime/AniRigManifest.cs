@@ -42,6 +42,10 @@ namespace AniRig
         public float eyeRLashDrop;
         public float[] mouth;
         public float[] waist;
+        public float[] shoulderL;
+        public float[] elbowL;
+        public float[] shoulderR;
+        public float[] elbowR;
     }
 
     [Serializable]

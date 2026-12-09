@@ -49,6 +49,10 @@ namespace AniRig
         private float _hairBackX, _hairBackV;
         private float _hopY, _hopV;
 
+        private float _armLSh, _armLEl, _armRSh, _armREl;
+        private float _targetArmLSh, _targetArmLEl, _targetArmRSh, _targetArmREl;
+        private bool _armWave;
+
         private class PartRuntime
         {
             public AniRigLayerDef Def;
@@ -71,6 +75,28 @@ namespace AniRig
         }
 
         public void SetExpression(AniRigExpression expr) => _expression = expr;
+
+        public void SetArmPose(string poseName)
+        {
+            _armWave = false;
+            switch (poseName)
+            {
+                case "wave":    _targetArmLSh = 82f;  _targetArmLEl = 46f;  _targetArmRSh = 8f;   _targetArmREl = 10f;  _armWave = true; break;
+                case "guard":   _targetArmLSh = 48f;  _targetArmLEl = 92f;  _targetArmRSh = 58f;  _targetArmREl = 96f;  break;
+                case "cheer":   _targetArmLSh = 102f; _targetArmLEl = 24f;  _targetArmRSh = 102f; _targetArmREl = 24f;  break;
+                case "hip":     _targetArmLSh = 26f;  _targetArmLEl = -32f; _targetArmRSh = 26f;  _targetArmREl = -32f; break;
+                default:        _targetArmLSh = 0f;   _targetArmLEl = 0f;   _targetArmRSh = 0f;   _targetArmREl = 0f;   break;
+            }
+        }
+
+        public void SetArmAngles(float lShoulderDeg, float lElbowDeg, float rShoulderDeg, float rElbowDeg)
+        {
+            _armWave = false;
+            _targetArmLSh = lShoulderDeg;
+            _targetArmLEl = lElbowDeg;
+            _targetArmRSh = rShoulderDeg;
+            _targetArmREl = rElbowDeg;
+        }
 
         public void PlayMotion(AniRigMotion motion)
         {
@@ -236,6 +262,15 @@ namespace AniRig
 
             float targetEyeL = 1f, targetEyeR = 1f, targetBrow = 0f, targetMouthOpen = 0f, targetBlush = 0.14f;
             string wantMouth = "closed";
+            float armLSh = _targetArmLSh;
+            float armLEl = _targetArmLEl;
+            float armRSh = _targetArmRSh;
+            float armREl = _targetArmREl;
+            if (_armWave)
+            {
+                armLEl += Mathf.Sin(_time * 7.2f) * 18f;
+                armLSh += Mathf.Sin(_time * 3.6f) * 5f;
+            }
 
             switch (_expression)
             {
@@ -254,6 +289,8 @@ namespace AniRig
                 targetBodyY += breath * 0.018f * characterHeightUnits * 0.5f;
                 targetHeadY += breath * 1.4f;
                 targetHeadZ += Mathf.Sin(_time * 0.95f) * 1.6f;
+                armLSh += breath * 2.8f;
+                armRSh += breath * 2.8f;
 
                 _blinkTimer -= dt;
                 if (_blinkTimer <= 0f)
@@ -289,6 +326,10 @@ namespace AniRig
                         wantMouth = "open";
                         targetMouthOpen = (p > 0.3f && p < 0.78f) ? 0.9f : 0f;
                         windBoost = Mathf.Abs(lunge) * 1.4f;
+                        armRSh += lunge * 68f;
+                        armREl += Mathf.Max(0f, lunge) * 48f;
+                        armLSh += Mathf.Abs(lunge) * 26f;
+                        armLEl += Mathf.Abs(lunge) * 58f;
                         break;
                     case AniRigMotion.Hit:
                         float shake = Mathf.Sin(p * Mathf.PI * 8f) * (1f - p);
@@ -298,11 +339,20 @@ namespace AniRig
                         targetEyeL = 0f; targetEyeR = 0f;
                         wantMouth = "surprised";
                         targetMouthOpen = env;
+                        armLSh += env * 42f;
+                        armRSh += env * 42f;
+                        armLEl -= env * 14f;
+                        armREl -= env * 14f;
                         break;
                     case AniRigMotion.Victory:
-                        hopImpulse = Mathf.Abs(Mathf.Sin(p * Mathf.PI * 3f)) * env * 0.14f;
+                        float vBounce = Mathf.Abs(Mathf.Sin(p * Mathf.PI * 3f)) * env;
+                        hopImpulse = vBounce * 0.14f;
                         targetEyeL = 0f; targetEyeR = 0f;
                         wantMouth = "open"; targetMouthOpen = 0.75f * env;
+                        armLSh += env * 96f + vBounce * 10f;
+                        armRSh += env * 96f + vBounce * 10f;
+                        armLEl += env * 22f;
+                        armREl += env * 22f;
                         break;
                     case AniRigMotion.Talk:
                         wantMouth = "open";
@@ -319,6 +369,8 @@ namespace AniRig
                         break;
                     case AniRigMotion.Bounce:
                         hopImpulse = env * 0.15f;
+                        armLSh += env * 22f;
+                        armRSh += env * 22f;
                         break;
                 }
                 if (_motionTime >= _motionDuration) _activeMotion = AniRigMotion.None;
@@ -338,6 +390,10 @@ namespace AniRig
             _mouthOpen = Mathf.Lerp(_mouthOpen, targetMouthOpen, dt * 18f);
             _mouthMode = wantMouth;
             _blush = Mathf.Lerp(_blush, targetBlush, dt * 8f);
+            _armLSh = Mathf.Lerp(_armLSh, armLSh, dt * 11f);
+            _armLEl = Mathf.Lerp(_armLEl, armLEl, dt * 13f);
+            _armRSh = Mathf.Lerp(_armRSh, armRSh, dt * 11f);
+            _armREl = Mathf.Lerp(_armREl, armREl, dt * 13f);
 
             float totalWind = wind + windBoost + Mathf.Sin(_time * 1.9f) * 0.12f;
             float hairTarget = (-_headZ * 0.009f - _headX * 0.0035f + totalWind * 0.065f) * hairSwayStrength;
@@ -360,6 +416,12 @@ namespace AniRig
             Vector2 eyeL = ToLocal(_manifest.anchors.eyeL);
             Vector2 eyeR = ToLocal(_manifest.anchors.eyeR);
             Vector2 mouthC = ToLocal(_manifest.anchors.mouth);
+            bool hasArmL = _manifest.anchors.shoulderL != null && _manifest.anchors.shoulderL.Length >= 2;
+            bool hasArmR = _manifest.anchors.shoulderR != null && _manifest.anchors.shoulderR.Length >= 2;
+            Vector2 shL = hasArmL ? ToLocal(_manifest.anchors.shoulderL) : Vector2.zero;
+            Vector2 elL = (_manifest.anchors.elbowL != null && _manifest.anchors.elbowL.Length >= 2) ? ToLocal(_manifest.anchors.elbowL) : shL;
+            Vector2 shR = hasArmR ? ToLocal(_manifest.anchors.shoulderR) : Vector2.zero;
+            Vector2 elR = (_manifest.anchors.elbowR != null && _manifest.anchors.elbowR.Length >= 2) ? ToLocal(_manifest.anchors.elbowR) : shR;
 
             float yaw = (_headX / 30f) * halfH;
             float pitch = (_headY / 30f) * halfH;
@@ -379,6 +441,32 @@ namespace AniRig
                     waist.x + dx * cosB - dy * sinB + bodyShiftX * w,
                     waist.y + dx * sinB + dy * cosB + bodyShiftY * w
                 );
+            }
+
+            Vector2 ApplyArmFK(float x, float y, Vector2 shoulder, Vector2 elbow, float shoulderDeg, float elbowDeg, float sign)
+            {
+                float sRad = shoulderDeg * sign * Mathf.Deg2Rad;
+                float cosS = Mathf.Cos(sRad), sinS = Mathf.Sin(sRad);
+                float dx1 = x - shoulder.x, dy1 = y - shoulder.y;
+                float ax = shoulder.x + dx1 * cosS - dy1 * sinS;
+                float ay = shoulder.y + dx1 * sinS + dy1 * cosS;
+
+                if (Mathf.Abs(elbowDeg) > 0.01f)
+                {
+                    float w = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(elbow.y + 0.08f * halfH, elbow.y - 0.11f * halfH, y));
+                    if (w > 0.001f)
+                    {
+                        float ex0 = elbow.x - shoulder.x, ey0 = elbow.y - shoulder.y;
+                        float ex = shoulder.x + ex0 * cosS - ey0 * sinS;
+                        float ey = shoulder.y + ex0 * sinS + ey0 * cosS;
+                        float eRad = elbowDeg * sign * w * Mathf.Deg2Rad;
+                        float cosE = Mathf.Cos(eRad), sinE = Mathf.Sin(eRad);
+                        float dx2 = ax - ex, dy2 = ay - ey;
+                        ax = ex + dx2 * cosE - dy2 * sinE;
+                        ay = ey + dx2 * sinE + dy2 * cosE;
+                    }
+                }
+                return ApplyBody(ax, ay);
             }
 
             Vector2 ApplyHead(float x, float y, float depthMul)
@@ -419,6 +507,8 @@ namespace AniRig
                     float x = rest[i].x, y = rest[i].y;
                     Vector2 p;
                     if (id == "body") p = ApplyBody(x, y);
+                    else if (id == "arm_left" && hasArmL) p = ApplyArmFK(x, y, shL, elL, _armLSh, _armLEl, 1f);
+                    else if (id == "arm_right" && hasArmR) p = ApplyArmFK(x, y, shR, elR, _armRSh, _armREl, -1f);
                     else if (id == "back_hair")
                     {
                         p = ApplyHead(x, y, 0.55f);

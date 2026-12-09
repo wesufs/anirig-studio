@@ -345,7 +345,7 @@ def build_character(char_id: str, display_name: str):
             raise FileNotFoundError(f"Missing required sheet: {p}")
         sheets[name] = clean_alpha_specks(chroma_key_green(Image.open(p)))
 
-    for opt in ["03_accessory_back", "05_accessory_head"]:
+    for opt in ["01b_arm_left", "01c_arm_right", "03_accessory_back", "05_accessory_head"]:
         p = raw_dir / f"{opt}.png"
         if p.exists():
             sheets[opt] = clean_alpha_specks(chroma_key_green(Image.open(p)))
@@ -420,6 +420,8 @@ def build_character(char_id: str, display_name: str):
     candidate_layers = [
         ("accessory_back",   "Back Accessory",     "accessory_back.png",   sheets.get("03_accessory_back"), 24, 24, -3.4, [0.30, 0.72, 1.0, 0.45], False, None),
         ("back_hair",        "Back Hair",          "back_hair.png",        sheets["02_back_hair"],          28, 32, -2.3, [0.85, 0.35, 0.42, 0.45], False, None),
+        ("arm_left",         "Left Arm",           "arm_left.png",         sheets.get("01b_arm_left"),      16, 32, -1.65, [0.45, 0.92, 0.65, 0.48], False, None),
+        ("arm_right",        "Right Arm",          "arm_right.png",        sheets.get("01c_arm_right"),     16, 32, -1.55, [0.45, 0.92, 0.65, 0.48], False, None),
         ("body",             "Body & Outfit",      "body.png",             sheets["01_body_clean"],         30, 36, -1.2, [0.95, 0.85, 0.85, 0.40], False, None),
         ("accessory_head",   "Head Accessory",     "accessory_head.png",   sheets.get("05_accessory_head"), 20, 16,  0.2, [0.92, 0.94, 1.0, 0.45], False, None),
         ("face_base",        "Face Skin Base",     "face_base.png",        head_blank,                      32, 32,  0.8, [1.0, 0.65, 0.78, 0.45], False, None),
@@ -471,25 +473,54 @@ def build_character(char_id: str, display_name: str):
     fb = bboxes["face_base"]
     fb_w, fb_h = fb[2] - fb[0], fb[3] - fb[1]
 
+    def compute_arm_pivots(arr, side):
+        if arr is None:
+            return None, None
+        ys, xs = np.where(arr[..., 3] > 40)
+        if len(xs) == 0:
+            return None, None
+        ay0, ay1 = int(ys.min()), int(ys.max())
+        ah = max(ay1 - ay0, 1)
+        # Shoulder ball-joint center: ~7% down from top of arm cap, centered on upper cap band
+        sh_y = ay0 + int(ah * 0.085)
+        sh_band = (ys >= ay0) & (ys <= ay0 + int(ah * 0.16))
+        sh_x = float(np.mean(xs[sh_band])) if np.any(sh_band) else float(np.mean(xs))
+        # Elbow pivot: ~46% down from shoulder cap, centered on arm pixels in that band
+        el_y = ay0 + int(ah * 0.46)
+        el_band = (ys >= el_y - int(ah * 0.04)) & (ys <= el_y + int(ah * 0.04))
+        el_x = float(np.mean(xs[el_band])) if np.any(el_band) else sh_x
+        return [sh_x / W, sh_y / H], [el_x / W, el_y / H]
+
+    sh_l, el_l = compute_arm_pivots(sheets.get("01b_arm_left"), "left")
+    sh_r, el_r = compute_arm_pivots(sheets.get("01c_arm_right"), "right")
+
+    anchors = {
+        "neck": [hcx / W, (hy1 + 18) / H],
+        "headCenter": [hcx / W, hcy / H],
+        "faceRadius": [(hw * 0.5) / W, (hh * 0.5) / H],
+        "eyeL": list(el_ctr),
+        "eyeR": list(er_ctr),
+        "browL": brow_l_ctr,
+        "browR": brow_r_ctr,
+        "eyeLLashDrop": float((el_closed_cy - el_lash_cy) * 2.0),
+        "eyeRLashDrop": float((er_closed_cy - er_lash_cy) * 2.0),
+        "mouth": mouth_ctr,
+        "waist": [hcx / W, (body_box[1] + 0.55 * (body_box[3] - body_box[1])) / H],
+    }
+    if sh_l and el_l:
+        anchors["shoulderL"] = sh_l
+        anchors["elbowL"] = el_l
+    if sh_r and el_r:
+        anchors["shoulderR"] = sh_r
+        anchors["elbowR"] = el_r
+
     manifest = {
-        "schemaVersion": "1.0.0",
+        "schemaVersion": "1.1.0",
         "id": char_id,
         "name": display_name,
         "canvasW": W,
         "canvasH": H,
-        "anchors": {
-            "neck": [hcx / W, (hy1 + 18) / H],
-            "headCenter": [hcx / W, hcy / H],
-            "faceRadius": [(hw * 0.5) / W, (hh * 0.5) / H],
-            "eyeL": list(el_ctr),
-            "eyeR": list(er_ctr),
-            "browL": brow_l_ctr,
-            "browR": brow_r_ctr,
-            "eyeLLashDrop": float((el_closed_cy - el_lash_cy) * 2.0),
-            "eyeRLashDrop": float((er_closed_cy - er_lash_cy) * 2.0),
-            "mouth": mouth_ctr,
-            "waist": [hcx / W, (body_box[1] + 0.55 * (body_box[3] - body_box[1])) / H],
-        },
+        "anchors": anchors,
         "blushUV": {
             "left": [((el_ctr[0] * W - 6) - fb[0]) / fb_w, ((el_ctr[1] * H + 52) - fb[1]) / fb_h],
             "right": [((er_ctr[0] * W + 6) - fb[0]) / fb_w, ((er_ctr[1] * H + 52) - fb[1]) / fb_h],

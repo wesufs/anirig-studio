@@ -1,0 +1,52 @@
+[
+  {
+    "id": "00_master_portrait",
+    "parent": null,
+    "prompt": "Live2D VTuber model reference sheet of Tifa Lockhart from Final Fantasy VII, long sleek dark brown-black hair with parted bangs and side framing locks, expressive bright crimson-red anime eyes, athletic slender build, white cropped sleeveless tank top with black sports bra straps underneath, black leather suspenders, black pleated mini-skirt, and black fingerless martial arts gloves with red wrist accents in high-detail modern Japanese anime illustration style. Strictly front-facing symmetrical waist-up portrait, head centered and level, looking straight forward, gentle closed-mouth smile, relaxed symmetrical A-pose standing posture with BOTH arms hanging naturally and slightly angled away from the torso (clear green gap between arms and waist, both hands visible). Solid flat pure bright green chroma-key background (#00FF00), zero cast shadows, zero green tint on skin or hair, zero green clothing, crisp dark anime lineart, smooth cel shading, centered composition with generous green margin around head, hair, and arms."
+  },
+  {
+    "id": "01_body_clean",
+    "parent": "00_master_portrait",
+    "prompt": "In-place Live2D layer extraction: keep ONLY the central torso, neck, collarbone, shoulders, chest, outfit/top, waist, and skirt in the exact same pixel position and scale. Completely remove BOTH the left arm and right arm cleanly at the shoulder seams, and cleanly inpaint the side of the torso and shoulder edges where the arms met the body. Completely remove the head, face, ears, and ALL hair (front bangs and back hair), cleanly inpainting the neck, collarbone, and shoulders where hair used to cover them. Fill everything else with solid flat pure bright chroma-key green (#00FF00). Do not move or resize the torso by even 1 pixel."
+  },
+  {
+    "id": "01b_arm_left",
+    "parent": "00_master_portrait",
+    "prompt": "In-place Live2D layer extraction: keep ONLY the character's LEFT arm (the arm on the RIGHT side of the image) from the shoulder cap down through the upper arm, elbow, forearm, glove/sleeve, and hand in the exact same pixel position and scale. Cleanly complete and round off the top shoulder joint cap so it can rotate smoothly in Live2D. Completely remove the torso, neck, outfit center, the other arm, head, face, and ALL hair. Fill everything else with solid flat pure bright chroma-key green (#00FF00). Do not move or resize the arm by even 1 pixel."
+  },
+  {
+    "id": "01c_arm_right",
+    "parent": "00_master_portrait",
+    "prompt": "In-place Live2D layer extraction: keep ONLY the character's RIGHT arm (the arm on the LEFT side of the image) from the shoulder cap down through the upper arm, elbow, forearm, glove/sleeve, and hand in the exact same pixel position and scale. Cleanly complete and round off the top shoulder joint cap so it can rotate smoothly in Live2D. Completely remove the torso, neck, outfit center, the other arm, head, face, and ALL hair. Fill everything else with solid flat pure bright chroma-key green (#00FF00). Do not move or resize the arm by even 1 pixel."
+  },
+  {
+    "id": "02_back_hair",
+    "parent": "00_master_portrait",
+    "prompt": "In-place Live2D layer extraction: keep ONLY the back hair that hangs behind the head, neck, shoulders, and torso in the exact same pixel position and scale. Completely remove the face, head, front bangs, side locks, ears, neck, torso, clothes, and BOTH arms. Cleanly inpaint the hidden central mass of the back hair where the head and body used to cover it. Fill everything else with solid flat pure bright chroma-key green (#00FF00). Do not move or resize the hair by even 1 pixel."
+  },
+  {
+    "id": "04_front_hair",
+    "parent": "00_master_portrait",
+    "prompt": "In-place Live2D layer extraction: keep ONLY the front hair bangs, top crown hair, and side framing locks that sit in front of the forehead and cheeks in the exact same pixel position and scale. Completely remove the face, eyes, eyebrows, nose, mouth, ears, neck, body, clothes, arms, and lower back hair. Fill everything else with solid flat pure bright chroma-key green (#00FF00). Do not move or resize the front hair by even 1 pixel."
+  },
+  {
+    "id": "06_head_clean",
+    "parent": "00_master_portrait",
+    "prompt": "In-place Live2D layer extraction: keep ONLY the head, bare forehead, face, eyebrows, open eyes, nose, gentle closed smile, cheeks, chin, and ears in the exact same pixel position and scale. Completely remove ALL hair (front bangs, side locks, top hair, and back hair), cleanly inpainting the bare skin of the forehead and temples. Completely remove the neck, body, clothes, and arms. Fill everything else with solid flat pure bright chroma-key green (#00FF00). Do not move or resize the head or facial features by even 1 pixel."
+  },
+  {
+    "id": "07_face_closed_eyes",
+    "parent": "06_head_clean",
+    "prompt": "In-place Live2D expression edit: keep the exact same bald head, skin tone, lighting, eyebrows, nose, closed smile, ears, and solid flat pure bright chroma-key green (#00FF00) background without moving or resizing anything by even 1 pixel. Change ONLY the two open eyes into gently closed happy anime eyes (clean dark curved eyelash lines over smooth matching eyelid skin). Do not add any hair."
+  },
+  {
+    "id": "08_face_open_mouth",
+    "parent": "06_head_clean",
+    "prompt": "In-place Live2D expression edit: keep the exact same bald head, skin tone, eyes, eyebrows, nose, ears, and solid flat pure bright chroma-key green (#00FF00) background without moving or resizing anything by even 1 pixel. Change ONLY the closed mouth into a cheerful open speaking anime mouth (warm coral-pink interior, subtle upper teeth, crisp dark anime outline). Do not add any hair."
+  },
+  {
+    "id": "09_face_blank_skin",
+    "parent": "06_head_clean",
+    "prompt": "In-place Live2D base skin extraction: keep the exact same bald head shape, jawline, skin tone, shading, subtle anime nose, ears, and solid flat pure bright chroma-key green (#00FF00) background without moving or resizing anything by even 1 pixel. Completely erase both eyes, eyelashes, both eyebrows, and the mouth, filling those regions seamlessly with smooth matching skin. Do not add any hair."
+  }
+]

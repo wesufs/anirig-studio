@@ -28,6 +28,11 @@
       </section>
 
       <section class="card">
+        <h2>Poses de Braço (FK)</h2>
+        <div id="armPoseGrid" class="grid"></div>
+      </section>
+
+      <section class="card">
         <h2>Expressões Automáticas</h2>
         <div id="exprGrid" class="grid"></div>
       </section>
@@ -96,6 +101,26 @@ character.PlayMotion(AniRigMotion.Attack);</code></pre>
         <div class="slider-row">
           <span>Vento</span>
           <input id="slWind" type="range" min="-1.5" max="1.5" step="0.05" value="0" />
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Braços (Ombro &amp; Cotovelo)</h2>
+        <div class="slider-row">
+          <span>Ombro Esq</span>
+          <input id="slArmLSh" type="range" min="-35" max="115" step="1" value="0" />
+        </div>
+        <div class="slider-row">
+          <span>Cotovelo Esq</span>
+          <input id="slArmLEl" type="range" min="-25" max="105" step="1" value="0" />
+        </div>
+        <div class="slider-row">
+          <span>Ombro Dir</span>
+          <input id="slArmRSh" type="range" min="-35" max="115" step="1" value="0" />
+        </div>
+        <div class="slider-row">
+          <span>Cotovelo Dir</span>
+          <input id="slArmREl" type="range" min="-25" max="105" step="1" value="0" />
         </div>
       </section>
 

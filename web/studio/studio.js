@@ -39,6 +39,14 @@ const VOWEL_LIST = [
   ["O", "O"],
 ];
 
+const ARM_POSE_LIST = [
+  ["relaxed", "Relaxado"],
+  ["wave", "Acenar"],
+  ["guard", "Guarda"],
+  ["cheer", "Braços p/ cima"],
+  ["hip", "Cintura"],
+];
+
 const codePreview = document.getElementById("codePreview");
 function showCode(jsLine, csLine) {
   codePreview.textContent = `// Web SDK\n${jsLine}\n\n// Unity C#\n${csLine}`;
@@ -61,6 +69,45 @@ VOWEL_LIST.forEach(([v, label]) => {
   };
   vowelGrid.appendChild(b);
 });
+
+// Arm Pose buttons
+const armPoseGrid = document.getElementById("armPoseGrid");
+const slArmLSh = document.getElementById("slArmLSh");
+const slArmLEl = document.getElementById("slArmLEl");
+const slArmRSh = document.getElementById("slArmRSh");
+const slArmREl = document.getElementById("slArmREl");
+
+function syncArmSliders() {
+  slArmLSh.value = String(Math.round(controller.targetArms.lSh));
+  slArmLEl.value = String(Math.round(controller.targetArms.lEl));
+  slArmRSh.value = String(Math.round(controller.targetArms.rSh));
+  slArmREl.value = String(Math.round(controller.targetArms.rEl));
+}
+
+ARM_POSE_LIST.forEach(([id, label]) => {
+  const b = document.createElement("button");
+  b.className = "btn" + (id === "relaxed" ? " active" : "");
+  b.textContent = label;
+  b.onclick = () => {
+    armPoseGrid.querySelectorAll(".btn").forEach((x) => x.classList.remove("active"));
+    b.classList.add("active");
+    controller.setArmPose(id);
+    syncArmSliders();
+    showCode(`rig.setArmPose("${id}");`, `character.SetArmPose("${id}");`);
+  };
+  armPoseGrid.appendChild(b);
+});
+
+function onArmSliderInput() {
+  armPoseGrid.querySelectorAll(".btn").forEach((x) => x.classList.remove("active"));
+  const lSh = parseFloat(slArmLSh.value);
+  const lEl = parseFloat(slArmLEl.value);
+  const rSh = parseFloat(slArmRSh.value);
+  const rEl = parseFloat(slArmREl.value);
+  controller.setArmAngles(lSh, lEl, rSh, rEl);
+  showCode(`rig.setArmAngles(${lSh}, ${lEl}, ${rSh}, ${rEl});`, `character.SetArmAngles(${lSh}f, ${lEl}f, ${rSh}f, ${rEl}f);`);
+}
+[slArmLSh, slArmLEl, slArmRSh, slArmREl].forEach((sl) => (sl.oninput = onArmSliderInput));
 
 // Expression buttons
 const exprGrid = document.getElementById("exprGrid");
@@ -197,6 +244,8 @@ document.getElementById("btnReset").onclick = () => {
   controller.setLookAt(0, 0);
   controller.setExpression("normal");
   controller.setVowel(null);
+  controller.setArmPose("relaxed");
+  syncArmSliders();
   controller.physics3.reset();
 };
 

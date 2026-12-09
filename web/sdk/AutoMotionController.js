@@ -24,6 +24,15 @@ const VOWEL_SHAPES = {
   O: { open: 0.82, scaleX: 0.76, scaleY: 1.08, mode: "surprised" },
 };
 
+// Universal Arm FK Poses (degrees: positive shoulder raises arm outward/up, positive elbow bends forearm upward)
+const ARM_POSES = {
+  relaxed: { lSh: 0,   lEl: 0,   rSh: 0,   rEl: 0,   wave: false },
+  wave:    { lSh: 82,  lEl: 46,  rSh: 8,   rEl: 10,  wave: true  },
+  guard:   { lSh: 48,  lEl: 92,  rSh: 58,  rEl: 96,  wave: false },
+  cheer:   { lSh: 102, lEl: 24,  rSh: 102, rEl: 24,  wave: false },
+  hip:     { lSh: 26,  lEl: -32, rSh: 26,  rEl: -32, wave: false },
+};
+
 export class AutoMotionController {
   constructor(engine) {
     this.engine = engine;
@@ -46,9 +55,15 @@ export class AutoMotionController {
       breathing: 0.45,
       hairSway: 0.75,
       wind: 0.0,
+      armLShoulder: 0,
+      armLElbow: 0,
+      armRShoulder: 0,
+      armRElbow: 0,
     };
 
     this.targetLook = { x: 0, y: 0 };
+    this.targetArms = { lSh: 0, lEl: 0, rSh: 0, rEl: 0, wave: false };
+    this.armPose = "relaxed";
     this.expression = "normal";
     this.forcedVowel = null;
     this.trackingFrame = null;
@@ -72,6 +87,18 @@ export class AutoMotionController {
 
   setVowel(vowel) {
     this.forcedVowel = vowel && VOWEL_SHAPES[vowel] ? vowel : null;
+  }
+
+  setArmPose(poseName) {
+    const p = ARM_POSES[poseName];
+    if (!p) return;
+    this.armPose = poseName;
+    this.targetArms = { ...p };
+  }
+
+  setArmAngles(lSh, lEl, rSh, rEl) {
+    this.armPose = "custom";
+    this.targetArms = { lSh, lEl, rSh, rEl, wave: false };
   }
 
   applyTrackingFrame(frame) {
@@ -130,6 +157,16 @@ export class AutoMotionController {
     let windBoost = 0;
     let hopImpulse = 0;
 
+    // Base arm FK targets (with gentle idle breathing sway & optional wave oscillation)
+    let armLSh = this.targetArms.lSh;
+    let armLEl = this.targetArms.lEl;
+    let armRSh = this.targetArms.rSh;
+    let armREl = this.targetArms.rEl;
+    if (this.targetArms.wave) {
+      armLEl += Math.sin(this.time * 7.2) * 18.0;
+      armLSh += Math.sin(this.time * 3.6) * 5.0;
+    }
+
     // Live ARKit 52 / Mic AIUEO mouth
     if (tr && (tr.hasFace || tr.micLevel > 0.05)) {
       if (tr.mouthVowel && VOWEL_SHAPES[tr.mouthVowel]) {
@@ -160,6 +197,8 @@ export class AutoMotionController {
       const breath = Math.sin(this.time * 2.1) * this.params.breathing;
       bodyY += breath * 0.018;
       headY += breath * 1.4;
+      armLSh += breath * 2.8;
+      armRSh += breath * 2.8;
       if (!(tr && tr.hasFace)) {
         headZ += Math.sin(this.time * 0.95) * 1.6;
         headX += Math.sin(this.time * 0.62) * 2.0;
@@ -215,6 +254,10 @@ export class AutoMotionController {
           mouthMode = "open";
           mouthOpen = p > 0.3 && p < 0.78 ? 0.9 : 0.0;
           windBoost = Math.abs(lunge) * 1.4;
+          armRSh += lunge * 68.0;
+          armREl += Math.max(0, lunge) * 48.0;
+          armLSh += Math.abs(lunge) * 26.0;
+          armLEl += Math.abs(lunge) * 58.0;
           break;
         }
         case "hit": {
@@ -229,6 +272,10 @@ export class AutoMotionController {
           brow = -0.5;
           mouthMode = "surprised";
           mouthOpen = recoil;
+          armLSh += recoil * 42.0;
+          armRSh += recoil * 42.0;
+          armLEl -= recoil * 14.0;
+          armREl -= recoil * 14.0;
           break;
         }
         case "victory": {
@@ -240,6 +287,10 @@ export class AutoMotionController {
           brow = 0.5;
           mouthMode = "open";
           mouthOpen = 0.75 * env;
+          armLSh += env * 96.0 + bounce * 10.0;
+          armRSh += env * 96.0 + bounce * 10.0;
+          armLEl += env * 22.0;
+          armREl += env * 22.0;
           break;
         }
         case "wind":
@@ -249,6 +300,8 @@ export class AutoMotionController {
         case "bounce":
           hopImpulse = Math.sin(p * Math.PI) * 0.08;
           headY += Math.sin(p * Math.PI) * 6.0;
+          armLSh += Math.sin(p * Math.PI) * 22.0;
+          armRSh += Math.sin(p * Math.PI) * 22.0;
           break;
       }
       if (this.activeClip.t >= this.activeClip.duration) {
@@ -275,6 +328,10 @@ export class AutoMotionController {
     this.params.mouthMode = mouthMode;
     this.params.vowel = activeVowel;
     this.params.blush = lerp(this.params.blush, expr.blush, 8);
+    this.params.armLShoulder = lerp(this.params.armLShoulder, armLSh, 11);
+    this.params.armLElbow = lerp(this.params.armLElbow, armLEl, 13);
+    this.params.armRShoulder = lerp(this.params.armRShoulder, armRSh, 11);
+    this.params.armRElbow = lerp(this.params.armRElbow, armREl, 13);
 
     // 4. Physics3 Coupled Multi-Pendulum Solver
     const totalWind = this.params.wind + windBoost + Math.sin(this.time * 1.9) * 0.12;
@@ -315,6 +372,45 @@ export class AutoMotionController {
     const eyeL = this._toEngineSpace(m.anchors.eyeL);
     const eyeR = this._toEngineSpace(m.anchors.eyeR);
     const mouthC = this._toEngineSpace(m.anchors.mouth);
+    const shL = m.anchors.shoulderL ? this._toEngineSpace(m.anchors.shoulderL) : null;
+    const elL = m.anchors.elbowL ? this._toEngineSpace(m.anchors.elbowL) : null;
+    const shR = m.anchors.shoulderR ? this._toEngineSpace(m.anchors.shoulderR) : null;
+    const elR = m.anchors.elbowR ? this._toEngineSpace(m.anchors.elbowR) : null;
+
+    const smoothstep = (edge0, edge1, val) => {
+      const t = Math.max(0, Math.min(1, (val - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    };
+
+    const applyArmFK = (x, y, shoulder, elbow, shoulderDeg, elbowDeg, sign) => {
+      // 1. Rotate around shoulder joint (positive shoulderDeg raises arm outward/up)
+      const sRad = (shoulderDeg * sign * Math.PI) / 180.0;
+      const cosS = Math.cos(sRad);
+      const sinS = Math.sin(sRad);
+      const dx1 = x - shoulder[0];
+      const dy1 = y - shoulder[1];
+      let ax = shoulder[0] + dx1 * cosS - dy1 * sinS;
+      let ay = shoulder[1] + dx1 * sinS + dy1 * cosS;
+
+      // 2. Smooth 2-bone elbow bend for forearm & hand vertices below elbow
+      if (elbow && Math.abs(elbowDeg) > 0.01) {
+        const wElbow = smoothstep(elbow[1] + 0.08, elbow[1] - 0.11, y);
+        if (wElbow > 0.001) {
+          const ex0 = elbow[0] - shoulder[0];
+          const ey0 = elbow[1] - shoulder[1];
+          const ex = shoulder[0] + ex0 * cosS - ey0 * sinS;
+          const ey = shoulder[1] + ex0 * sinS + ey0 * cosS;
+          const eRad = (elbowDeg * sign * wElbow * Math.PI) / 180.0;
+          const cosE = Math.cos(eRad);
+          const sinE = Math.sin(eRad);
+          const dx2 = ax - ex;
+          const dy2 = ay - ey;
+          ax = ex + dx2 * cosE - dy2 * sinE;
+          ay = ey + dx2 * sinE + dy2 * cosE;
+        }
+      }
+      return applyBodyTransform(ax, ay);
+    };
 
     const yaw = this.params.headX / 30.0;
     const pitch = this.params.headY / 30.0;
@@ -376,6 +472,10 @@ export class AutoMotionController {
 
         if (id === "body") {
           [nx, ny] = applyBodyTransform(x, y);
+        } else if (id === "arm_left" && shL) {
+          [nx, ny] = applyArmFK(x, y, shL, elL, this.params.armLShoulder, this.params.armLElbow, 1);
+        } else if (id === "arm_right" && shR) {
+          [nx, ny] = applyArmFK(x, y, shR, elR, this.params.armRShoulder, this.params.armRElbow, -1);
         } else if (id === "accessory_back") {
           [nx, ny] = applyBodyTransform(x, y);
           const u = Math.max(0, Math.min(1, (waist[1] - y + 0.5) / 1.1));
