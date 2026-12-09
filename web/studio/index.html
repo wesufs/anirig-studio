@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AniRig Studio · Universal Live2D Game Rig</title>
+  <link rel="stylesheet" href="./studio.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="panel left">
+      <div class="brand">
+        <div>
+          <h1>AniRig Studio</h1>
+          <p>Nano Banana 3 × WebGL2 + Unity SDK</p>
+        </div>
+        <span id="fpsBadge" class="badge">60 FPS</span>
+      </div>
+
+      <section class="card">
+        <label class="label" for="charSelect">Personagem (.anirig)</label>
+        <select id="charSelect" class="select"></select>
+      </section>
+
+      <section class="card">
+        <h2>Expressões Automáticas</h2>
+        <div id="exprGrid" class="grid"></div>
+      </section>
+
+      <section class="card">
+        <h2>Movimentos de Jogo</h2>
+        <div id="motionGrid" class="grid"></div>
+      </section>
+
+      <section class="card code-card">
+        <h2>Chamada no seu Jogo</h2>
+        <pre id="codePreview"><code>// Web SDK
+rig.play("attack");
+
+// Unity C#
+character.PlayMotion(AniRigMotion.Attack);</code></pre>
+      </section>
+    </aside>
+
+    <main class="stage">
+      <header class="toolbar">
+        <button id="btnAutoLife" class="pill active">Auto Life</button>
+        <button id="btnPhysics" class="pill active">Physics</button>
+        <button id="btnMesh" class="pill">Show Mesh [M]</button>
+        <button id="btnSplit" class="pill">Layer Split [E]</button>
+        <button id="btnReset" class="pill">Reset [R]</button>
+      </header>
+      <canvas id="glCanvas"></canvas>
+      <footer class="hint">
+        Arraste: Olhar &amp; Cabeça · Clique: Bounce · Scroll: Zoom · Botão Direito: Mover
+      </footer>
+    </main>
+
+    <aside class="panel right">
+      <section class="card">
+        <h2>Física &amp; Ambiente</h2>
+        <div class="slider-row">
+          <span>Respiração</span>
+          <input id="slBreath" type="range" min="0" max="1" step="0.05" value="0.45" />
+        </div>
+        <div class="slider-row">
+          <span>Balanço Cabelo</span>
+          <input id="slHair" type="range" min="0" max="1.6" step="0.05" value="0.75" />
+        </div>
+        <div class="slider-row">
+          <span>Vento</span>
+          <input id="slWind" type="range" min="-1.5" max="1.5" step="0.05" value="0" />
+        </div>
+      </section>
+
+      <section class="card layers-card">
+        <h2>Camadas do Rig (<span id="layerCount">0</span>)</h2>
+        <div id="layerList" class="layer-list"></div>
+      </section>
+    </aside>
+  </div>
+
+  <script type="module" src="./studio.js"></script>
+</body>
+</html>

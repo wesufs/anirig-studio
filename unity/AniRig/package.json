@@ -1,0 +1,8 @@
+{
+  "name": "com.anirig.runtime",
+  "version": "1.0.0",
+  "displayName": "AniRig Runtime (Nano Banana 3 Live2D)",
+  "description": "Drop-in universal 2.5D deformable mesh character rig & automatic game animator for .anirig bundles.",
+  "unity": "2022.3",
+  "keywords": ["live2d", "2d-rig", "nano-banana", "animation", "vtuber"]
+}

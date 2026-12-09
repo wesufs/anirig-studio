@@ -1,0 +1,9 @@
+{
+  "characters": [
+    {
+      "id": "tifa",
+      "name": "Tifa Lockhart",
+      "manifest": "../../characters/tifa/character.json"
+    }
+  ]
+}
