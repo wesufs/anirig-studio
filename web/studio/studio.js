@@ -1,10 +1,12 @@
 import { AniRigEngine } from "../sdk/AniRigEngine.js";
 import { AutoMotionController } from "../sdk/AutoMotionController.js";
+import { FaceTracker } from "../sdk/FaceTracker.js";
 
 const canvas = document.getElementById("glCanvas");
 const engine = new AniRigEngine(canvas);
 const controller = new AutoMotionController(engine);
-window.__ANIRIG__ = { engine, controller };
+const tracker = new FaceTracker();
+window.__ANIRIG__ = { engine, controller, tracker };
 
 const EXPR_LIST = [
   ["normal", "Normal"],
@@ -28,12 +30,39 @@ const MOTION_LIST = [
   ["bounce", "Bounce", false],
 ];
 
+const VOWEL_LIST = [
+  [null, "Auto"],
+  ["A", "A"],
+  ["I", "I"],
+  ["U", "U"],
+  ["E", "E"],
+  ["O", "O"],
+];
+
 const codePreview = document.getElementById("codePreview");
 function showCode(jsLine, csLine) {
   codePreview.textContent = `// Web SDK\n${jsLine}\n\n// Unity C#\n${csLine}`;
 }
 
-// Build Expression buttons
+// AIUEO Vowel buttons
+const vowelGrid = document.getElementById("vowelGrid");
+VOWEL_LIST.forEach(([v, label]) => {
+  const b = document.createElement("button");
+  b.className = "btn" + (v === null ? " active" : "");
+  b.textContent = label;
+  b.onclick = () => {
+    vowelGrid.querySelectorAll(".btn").forEach((x) => x.classList.remove("active"));
+    b.classList.add("active");
+    controller.setVowel(v);
+    showCode(
+      v ? `rig.setVowel("${v}");` : `rig.setVowel(null);`,
+      v ? `character.SetVowel("${v}");` : `character.SetVowel(null);`
+    );
+  };
+  vowelGrid.appendChild(b);
+});
+
+// Expression buttons
 const exprGrid = document.getElementById("exprGrid");
 EXPR_LIST.forEach(([id, label]) => {
   const b = document.createElement("button");
@@ -49,7 +78,7 @@ EXPR_LIST.forEach(([id, label]) => {
   exprGrid.appendChild(b);
 });
 
-// Build Motion buttons
+// Motion buttons
 const motionGrid = document.getElementById("motionGrid");
 MOTION_LIST.forEach(([id, label, isCombat]) => {
   const b = document.createElement("button");
@@ -63,7 +92,71 @@ MOTION_LIST.forEach(([id, label, isCombat]) => {
   motionGrid.appendChild(b);
 });
 
-// Toolbar toggles
+// Tracking Dock controls
+const trackingDock = document.getElementById("trackingDock");
+const trackPreview = document.getElementById("trackPreview");
+const dockStatus = document.getElementById("dockStatus");
+const mHead = document.getElementById("mHead");
+const mEyes = document.getElementById("mEyes");
+const mMouth = document.getElementById("mMouth");
+
+function updateDockVisibility() {
+  trackingDock.classList.toggle("hidden", !tracker.active && !tracker.micActive);
+}
+
+const btnFaceTrack = document.getElementById("btnFaceTrack");
+btnFaceTrack.onclick = async () => {
+  if (tracker.active) {
+    tracker.stopFace();
+    btnFaceTrack.classList.remove("active");
+    if (!tracker.micActive) controller.applyTrackingFrame(null);
+    updateDockVisibility();
+    return;
+  }
+  try {
+    btnFaceTrack.disabled = true;
+    trackingDock.classList.remove("hidden");
+    await tracker.startFace((s) => (dockStatus.textContent = s));
+    btnFaceTrack.classList.add("active");
+  } catch (err) {
+    dockStatus.textContent = "Erro na câmera";
+    alert("Face Tracking: " + err.message);
+    updateDockVisibility();
+  } finally {
+    btnFaceTrack.disabled = false;
+  }
+};
+
+const btnMicSync = document.getElementById("btnMicSync");
+btnMicSync.onclick = async () => {
+  if (tracker.micActive) {
+    tracker.stopMic();
+    btnMicSync.classList.remove("active");
+    if (!tracker.active) controller.applyTrackingFrame(null);
+    updateDockVisibility();
+    return;
+  }
+  try {
+    await tracker.startMic();
+    btnMicSync.classList.add("active");
+    dockStatus.textContent = tracker.active ? "ARKit 52 + Mic AIUEO" : "Mic Lip-Sync AIUEO";
+    updateDockVisibility();
+  } catch (err) {
+    alert("Microfone: " + err.message);
+  }
+};
+
+const btnPrivacy = document.getElementById("btnPrivacy");
+btnPrivacy.onclick = () => {
+  tracker.privacyMode = !tracker.privacyMode;
+  btnPrivacy.classList.toggle("active", tracker.privacyMode);
+};
+
+document.getElementById("btnCalibrate").onclick = () => {
+  tracker.calibrate();
+};
+
+// Standard toolbar toggles
 const btnAutoLife = document.getElementById("btnAutoLife");
 btnAutoLife.onclick = () => {
   controller.autoLife = !controller.autoLife;
@@ -74,6 +167,12 @@ const btnPhysics = document.getElementById("btnPhysics");
 btnPhysics.onclick = () => {
   controller.physicsEnabled = !controller.physicsEnabled;
   btnPhysics.classList.toggle("active", controller.physicsEnabled);
+};
+
+const btnAnimeBrows = document.getElementById("btnAnimeBrows");
+btnAnimeBrows.onclick = () => {
+  engine.animeBrowsOverBangs = !engine.animeBrowsOverBangs;
+  btnAnimeBrows.classList.toggle("active", engine.animeBrowsOverBangs);
 };
 
 const btnMesh = document.getElementById("btnMesh");
@@ -89,10 +188,16 @@ btnSplit.onclick = () => {
   btnSplit.classList.toggle("active", splitTarget > 0.5);
 };
 
+document.getElementById("btnTheme").onclick = () => {
+  document.body.classList.toggle("light");
+};
+
 document.getElementById("btnReset").onclick = () => {
   engine.camera = { zoom: 1.0, panX: 0.0, panY: 0.0 };
   controller.setLookAt(0, 0);
   controller.setExpression("normal");
+  controller.setVowel(null);
+  controller.physics3.reset();
 };
 
 // Sliders
@@ -100,7 +205,76 @@ document.getElementById("slBreath").oninput = (e) => (controller.params.breathin
 document.getElementById("slHair").oninput = (e) => (controller.params.hairSway = parseFloat(e.target.value));
 document.getElementById("slWind").oninput = (e) => (controller.params.wind = parseFloat(e.target.value));
 
-// Pointer interactions
+// Layer Zoom Lightbox (50% - 500%)
+const lightbox = document.getElementById("lightbox");
+const lbTitle = document.getElementById("lbTitle");
+const lbMeta = document.getElementById("lbMeta");
+const lbImg = document.getElementById("lbImg");
+const lbZoom = document.getElementById("lbZoom");
+const lbZoomVal = document.getElementById("lbZoomVal");
+const lbViewport = document.getElementById("lbViewport");
+const lbDownload = document.getElementById("lbDownload");
+
+let lbScale = 1, lbPanX = 0, lbPanY = 0, lbDrag = false, lbLX = 0, lbLY = 0;
+
+function updateLightboxTransform() {
+  lbImg.style.transform = `translate(${lbPanX}px, ${lbPanY}px) scale(${lbScale})`;
+  lbZoom.value = String(Math.round(lbScale * 100));
+  lbZoomVal.textContent = `${Math.round(lbScale * 100)}%`;
+}
+
+function openLayerLightbox(layer) {
+  const part = engine.parts.get(layer.id);
+  if (!part) return;
+  lbTitle.textContent = layer.label;
+  lbMeta.textContent = `id: ${layer.id} · malha: ${layer.cols}×${layer.rows} · explodeZ: ${layer.explodeZ}`;
+  lbImg.src = part.imageUrl;
+  lbDownload.href = part.imageUrl;
+  lbDownload.download = `${layer.id}.png`;
+  lbScale = 1;
+  lbPanX = 0;
+  lbPanY = 0;
+  updateLightboxTransform();
+  lightbox.classList.remove("hidden");
+}
+
+function closeLightbox() {
+  lightbox.classList.add("hidden");
+}
+
+lbZoom.oninput = () => {
+  lbScale = parseInt(lbZoom.value, 10) / 100;
+  updateLightboxTransform();
+};
+document.getElementById("lbChecker").onclick = () => {
+  lbViewport.classList.toggle("checker-dark");
+  lbViewport.classList.toggle("checker-light");
+};
+document.getElementById("lbClose").onclick = closeLightbox;
+lightbox.addEventListener("click", (e) => {
+  if (e.target === lightbox) closeLightbox();
+});
+lbViewport.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  lbScale = Math.max(0.5, Math.min(5.0, lbScale * (e.deltaY > 0 ? 0.9 : 1.1)));
+  updateLightboxTransform();
+}, { passive: false });
+lbViewport.addEventListener("pointerdown", (e) => {
+  lbDrag = true;
+  lbLX = e.clientX;
+  lbLY = e.clientY;
+});
+window.addEventListener("pointermove", (e) => {
+  if (!lbDrag) return;
+  lbPanX += e.clientX - lbLX;
+  lbPanY += e.clientY - lbLY;
+  lbLX = e.clientX;
+  lbLY = e.clientY;
+  updateLightboxTransform();
+});
+window.addEventListener("pointerup", () => { lbDrag = false; });
+
+// Canvas Pointer interactions
 let dragging = false;
 let panning = false;
 let dragMoved = false;
@@ -115,6 +289,7 @@ canvas.addEventListener("pointerdown", (e) => {
   else dragging = true;
 });
 window.addEventListener("pointermove", (e) => {
+  if (lbDrag) return;
   const dx = e.clientX - lastX;
   const dy = e.clientY - lastY;
   if (Math.hypot(dx, dy) > 4) dragMoved = true;
@@ -142,12 +317,13 @@ canvas.addEventListener("wheel", (e) => {
 
 window.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
+  if (k === "escape" && !lightbox.classList.contains("hidden")) { closeLightbox(); return; }
   if (k === "m") btnMesh.click();
   if (k === "e") btnSplit.click();
   if (k === "r") document.getElementById("btnReset").click();
 });
 
-// Character loader & layer list
+// Character loader & interactive layer inspector
 async function loadSelectedCharacter(manifestUrl) {
   const manifest = await engine.loadCharacter(manifestUrl);
   const layerList = document.getElementById("layerList");
@@ -155,8 +331,11 @@ async function loadSelectedCharacter(manifestUrl) {
   document.getElementById("layerCount").textContent = String(manifest.layers.length);
   layerList.innerHTML = "";
   visibleLayers.slice().reverse().forEach((layer) => {
-    const row = document.createElement("label");
+    const row = document.createElement("div");
     row.className = "layer-item";
+
+    const lbl = document.createElement("label");
+    lbl.className = "layer-left";
     const cb = document.createElement("input");
     cb.type = "checkbox";
     cb.checked = true;
@@ -170,7 +349,15 @@ async function loadSelectedCharacter(manifestUrl) {
     };
     const span = document.createElement("span");
     span.textContent = layer.label;
-    row.append(cb, span);
+    lbl.append(cb, span);
+
+    const zBtn = document.createElement("button");
+    zBtn.className = "zoom-btn";
+    zBtn.textContent = "Zoom";
+    zBtn.title = "Inspecionar PNG transparente (50%-500%)";
+    zBtn.onclick = () => openLayerLightbox(layer);
+
+    row.append(lbl, zBtn);
     layerList.appendChild(row);
   });
 }
@@ -196,6 +383,15 @@ async function init() {
     const dt = (now - last) / 1000;
     last = now;
     engine.layerSplit += (splitTarget - engine.layerSplit) * Math.min(1, dt * 8);
+
+    if (tracker.active || tracker.micActive) {
+      const frame = tracker.update(dt, trackPreview);
+      controller.applyTrackingFrame(frame);
+      mHead.textContent = `${Math.round(frame.headX)}°, ${Math.round(frame.headY)}°, ${Math.round(frame.headZ)}°`;
+      mEyes.textContent = `${Math.round(frame.eyeL * 100)}% / ${Math.round(frame.eyeR * 100)}%`;
+      mMouth.textContent = `${frame.mouthVowel || "-"} / ${Math.round(frame.micLevel * 100)}%`;
+    }
+
     controller.update(dt);
     frames++;
     fpsAcc += dt;

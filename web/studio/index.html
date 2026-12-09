@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AniRig Studio · Universal Live2D Game Rig</title>
+  <title>AniRig Studio · Zero-SDK WebGL2 Live2D + Physics3 + ARKit 52</title>
   <link rel="stylesheet" href="./studio.css" />
 </head>
 <body>
@@ -12,7 +12,7 @@
       <div class="brand">
         <div>
           <h1>AniRig Studio</h1>
-          <p>Nano Banana 3 × WebGL2 + Unity SDK</p>
+          <p>Nano Banana 3 · Physics3 · ARKit 52</p>
         </div>
         <span id="fpsBadge" class="badge">60 FPS</span>
       </div>
@@ -20,6 +20,11 @@
       <section class="card">
         <label class="label" for="charSelect">Personagem (.anirig)</label>
         <select id="charSelect" class="select"></select>
+      </section>
+
+      <section class="card">
+        <h2>Boca AIUEO (5 Vogais)</h2>
+        <div id="vowelGrid" class="vowel-grid"></div>
       </section>
 
       <section class="card">
@@ -44,27 +49,48 @@ character.PlayMotion(AniRigMotion.Attack);</code></pre>
 
     <main class="stage">
       <header class="toolbar">
+        <button id="btnFaceTrack" class="pill track">Face Track (ARKit 52)</button>
+        <button id="btnMicSync" class="pill track">Mic Lip-Sync</button>
+        <button id="btnPrivacy" class="pill active" title="Oculta vídeo da webcam e mostra apenas landmarks">Privacy Mode</button>
         <button id="btnAutoLife" class="pill active">Auto Life</button>
-        <button id="btnPhysics" class="pill active">Physics</button>
-        <button id="btnMesh" class="pill">Show Mesh [M]</button>
-        <button id="btnSplit" class="pill">Layer Split [E]</button>
+        <button id="btnPhysics" class="pill active">Physics3</button>
+        <button id="btnAnimeBrows" class="pill active" title="Sobrancelhas e cílios translúcidos sobre a franja">Brows/Hair</button>
+        <button id="btnMesh" class="pill">Mesh [M]</button>
+        <button id="btnSplit" class="pill">Split [E]</button>
+        <button id="btnTheme" class="pill" title="Alternar tema claro/escuro">Tema</button>
         <button id="btnReset" class="pill">Reset [R]</button>
       </header>
+
       <canvas id="glCanvas"></canvas>
+
+      <!-- Floating ARKit 52 + Mic Tracking Dock -->
+      <div id="trackingDock" class="tracking-dock hidden">
+        <div class="dock-head">
+          <span id="dockStatus">ARKit 52 Local</span>
+          <button id="btnCalibrate" class="mini-btn">Calibrar</button>
+        </div>
+        <canvas id="trackPreview" width="220" height="145"></canvas>
+        <div class="dock-metrics">
+          <div><span>Cabeça</span><strong id="mHead">0°, 0°, 0°</strong></div>
+          <div><span>Olhos L/R</span><strong id="mEyes">100% / 100%</strong></div>
+          <div><span>Vogal / Mic</span><strong id="mMouth">- / 0%</strong></div>
+        </div>
+      </div>
+
       <footer class="hint">
-        Arraste: Olhar &amp; Cabeça · Clique: Bounce · Scroll: Zoom · Botão Direito: Mover
+        Arraste: Olhar &amp; Cabeça · Clique: Bounce · Scroll: Zoom · Botão Direito: Mover · Clique numa camada: Lightbox
       </footer>
     </main>
 
     <aside class="panel right">
       <section class="card">
-        <h2>Física &amp; Ambiente</h2>
+        <h2>Physics3 &amp; Ambiente</h2>
         <div class="slider-row">
           <span>Respiração</span>
           <input id="slBreath" type="range" min="0" max="1" step="0.05" value="0.45" />
         </div>
         <div class="slider-row">
-          <span>Balanço Cabelo</span>
+          <span>Cabelo (Pêndulo)</span>
           <input id="slHair" type="range" min="0" max="1.6" step="0.05" value="0.75" />
         </div>
         <div class="slider-row">
@@ -78,6 +104,28 @@ character.PlayMotion(AniRigMotion.Attack);</code></pre>
         <div id="layerList" class="layer-list"></div>
       </section>
     </aside>
+  </div>
+
+  <!-- Interactive Layer Zoom Lightbox (50% - 500%) -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true">
+    <div class="lightbox-card">
+      <div class="lightbox-head">
+        <div>
+          <strong id="lbTitle">Camada</strong>
+          <span id="lbMeta" class="lb-meta"></span>
+        </div>
+        <div class="lightbox-actions">
+          <input id="lbZoom" type="range" min="50" max="500" step="10" value="100" />
+          <span id="lbZoomVal" class="badge">100%</span>
+          <button id="lbChecker" class="mini-btn">Fundo Claro/Escuro</button>
+          <a id="lbDownload" class="mini-btn" download>Baixar PNG</a>
+          <button id="lbClose" class="mini-btn danger">Fechar [Esc]</button>
+        </div>
+      </div>
+      <div id="lbViewport" class="lightbox-viewport checker-dark">
+        <img id="lbImg" alt="Layer preview" draggable="false" />
+      </div>
+    </div>
   </div>
 
   <script type="module" src="./studio.js"></script>

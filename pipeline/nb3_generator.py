@@ -19,7 +19,7 @@ from pathlib import Path
 from PIL import Image
 
 
-def build_prompt_pack(character_desc: str, include_back_accessory: bool = False) -> list[dict]:
+def build_prompt_pack(character_desc: str, include_back_accessory: bool = False, preset: str = "standard") -> list[dict]:
     """Return the ordered list of Nano Banana 3 generation & in-place layer edit prompts."""
     prompts = [
         {
@@ -129,6 +129,37 @@ def build_prompt_pack(character_desc: str, include_back_accessory: bool = False)
                 ),
             },
         )
+    if preset == "pro47":
+        prompts.extend([
+            {
+                "id": "10_mouth_aiueo_sheet",
+                "parent": "06_head_clean",
+                "prompt": (
+                    "In-place Live2D AIUEO mouth edit: keep the exact same bald head, skin tone, eyes, "
+                    "eyebrows, nose, ears, and solid flat pure bright chroma-key green (#00FF00) background "
+                    "without moving or resizing anything by even 1 pixel. Change ONLY the mouth into a small "
+                    "rounded anime 'U/O' vowel mouth shape (soft coral interior, crisp outline). Do not add hair."
+                ),
+            },
+            {
+                "id": "11_eye_highlights_jelly",
+                "parent": "06_head_clean",
+                "prompt": (
+                    "In-place Live2D jelly-eye highlight extraction: keep ONLY the bright white specular "
+                    "highlights and starry light reflections inside both eyes in the exact same pixel position "
+                    "and scale. Fill everything else with solid flat pure bright chroma-key green (#00FF00)."
+                ),
+            },
+            {
+                "id": "12_clothing_outer_layer",
+                "parent": "01_body_clean",
+                "prompt": (
+                    "In-place Live2D clothing separation: keep ONLY the outer jacket, collar, ribbons, or "
+                    "loose cloth accents in the exact same pixel position and scale for secondary Physics3 "
+                    "sway. Fill everything else with solid flat pure bright chroma-key green (#00FF00)."
+                ),
+            },
+        ])
     return prompts
 
 
@@ -175,6 +206,7 @@ def main():
     parser.add_argument("--desc", required=True, help="Character visual description for Nano Banana 3")
     parser.add_argument("--mode", choices=["api", "flow"], default="flow", help="api = Google GenAI API, flow = Google Flow prompt pack")
     parser.add_argument("--model", default="gemini-nano-banana-3", help="Google GenAI model id for --mode api (default: Nano Banana 3)")
+    parser.add_argument("--preset", choices=["standard", "pro47"], default="standard", help="standard = 8 sheets (20-25 parts), pro47 = extended jelly-eye + AIUEO + clothing sheets")
     parser.add_argument("--back-accessory", action="store_true", help="Include 03_accessory_back layer (tail/wings/cape)")
     args = parser.parse_args()
 
@@ -183,7 +215,7 @@ def main():
     raw_dir = char_dir / "raw_flow"
     raw_dir.mkdir(parents=True, exist_ok=True)
 
-    prompts = build_prompt_pack(args.desc, include_back_accessory=args.back_accessory)
+    prompts = build_prompt_pack(args.desc, include_back_accessory=args.back_accessory, preset=args.preset)
     pack_path = char_dir / "flow_prompts.json"
     pack_path.write_text(json.dumps(prompts, indent=2, ensure_ascii=False))
 

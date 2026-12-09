@@ -134,6 +134,7 @@ export class AniRigEngine {
     this.camera = { zoom: 1.0, panX: 0.0, panY: 0.0 };
     this.showMesh = false;
     this.layerSplit = 0.0;
+    this.animeBrowsOverBangs = true;
   }
 
   async loadCharacter(manifestUrl) {
@@ -193,6 +194,7 @@ export class AniRigEngine {
 
         this.parts.set(layer.id, {
           ...layer,
+          imageUrl: baseUrl + layer.file,
           tex,
           vao,
           posBuf,
@@ -245,8 +247,9 @@ export class AniRigEngine {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-    const drawPart = (part, isMask = false, maskTest = false) => {
-      if (!part || !part.visible || part.alpha <= 0.005) return;
+    const drawPart = (part, isMask = false, maskTest = false, alphaMul = 1.0) => {
+      const effectiveAlpha = part ? part.alpha * alphaMul : 0;
+      if (!part || !part.visible || effectiveAlpha <= 0.005) return;
       this.uploadPart(part);
 
       const splitOffsetX = this.layerSplit * part.explodeZ * 0.10;
@@ -279,7 +282,7 @@ export class AniRigEngine {
         this.camera.panX + splitOffsetX,
         this.camera.panY + splitOffsetY
       );
-      gl.uniform1f(gl.getUniformLocation(this.prog, "uAlpha"), part.alpha);
+      gl.uniform1f(gl.getUniformLocation(this.prog, "uAlpha"), effectiveAlpha);
 
       const isFace = part.role === "face_base";
       gl.uniform1f(gl.getUniformLocation(this.prog, "uBlush"), isFace ? blushAmount : 0.0);
@@ -320,6 +323,15 @@ export class AniRigEngine {
         drawPart(part, false, false);
       }
     }
+
+    // Authentic anime pass: translucent eyebrows & upper eyelashes subtly shine through bangs
+    if (this.animeBrowsOverBangs && this.layerSplit < 0.05) {
+      for (const id of ["brow_left", "brow_right", "eye_left_lash", "eye_right_lash"]) {
+        const part = this.parts.get(id);
+        if (part) drawPart(part, false, false, id.startsWith("brow_") ? 0.30 : 0.22);
+      }
+    }
+
     gl.disable(gl.STENCIL_TEST);
     gl.bindVertexArray(null);
   }
